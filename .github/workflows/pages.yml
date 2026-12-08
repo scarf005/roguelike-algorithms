@@ -23,13 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x, cache: true }
-      - run: deno fmt --check
-      - run: deno task typecheck
-      - run: deno task lint
-      - run: deno task test
-      - run: deno task build
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with: { node-version: "24", cache: true }
+      - run: vp check
+      - run: vp test run
+      - run: vp run build
       - uses: actions/upload-pages-artifact@v4
         with: { path: ./dist }
       - id: deployment
