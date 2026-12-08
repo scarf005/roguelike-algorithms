@@ -157,9 +157,10 @@ export const createSim = (
   /** Applies a new config, reusing the map when only the algorithm changed. */
   const configure = (next: Config) => {
     algo = findAlgo(next.alg)!
-    const key = algo.kind === "generate"
-      ? ""
-      : `${next.seed}|${sizeLabel(next.size)}|${next.map}`
+    const key =
+      algo.kind === "generate"
+        ? ""
+        : `${next.seed}|${sizeLabel(next.size)}|${next.map}`
     config = next
     if (!key || key !== mapKey) buildMap()
     mapKey = key
@@ -170,9 +171,11 @@ export const createSim = (
   /** Moves the start (or goal) marker; field of view recomputes at once. */
   const place = (which: "start" | "goal", index: number) => {
     if (
-      algo.kind === "generate" || index < 0 ||
+      algo.kind === "generate" ||
+      index < 0 ||
       board.grid.cells[index] === Tile.Wall
-    ) return
+    )
+      return
     if (algo.kind === "fov") {
       board.start = index
       for (let i = 0; i < board.overlay.length; i++) {

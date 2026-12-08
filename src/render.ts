@@ -69,11 +69,12 @@ export const renderBoard = (
     const tile = cells[i]
     const mark = overlay[i]
     if (mode === "fov") {
-      buf[i] = mark === Mark.Visible
-        ? p.lit[tile]
-        : mark === Mark.Seen
-        ? p.dim[tile]
-        : p.unknown
+      buf[i] =
+        mark === Mark.Visible
+          ? p.lit[tile]
+          : mark === Mark.Seen
+            ? p.dim[tile]
+            : p.unknown
       continue
     }
     let c = p.tiles[tile]

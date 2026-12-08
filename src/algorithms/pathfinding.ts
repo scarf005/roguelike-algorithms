@@ -37,10 +37,12 @@ export const neighbors = (grid: Grid, i: number, out: Int32Array) => {
     if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
     if (cells[ny * width + nx] === Tile.Wall) continue
     if (
-      dx !== 0 && dy !== 0 &&
+      dx !== 0 &&
+      dy !== 0 &&
       (cells[y * width + nx] === Tile.Wall ||
         cells[ny * width + x] === Tile.Wall)
-    ) continue
+    )
+      continue
     out[n++] = ny * width + nx
   }
   return n
@@ -53,9 +55,10 @@ const walkBack = (parent: Int32Array, start: number, goal: number) => {
 }
 
 const valid = (grid: Grid, { start, goal }: PathOptions) =>
-  start >= 0 && start < grid.cells.length && grid.cells[start] !== Tile.Wall &&
-  (goal === -1 ||
-    (goal < grid.cells.length && grid.cells[goal] !== Tile.Wall))
+  start >= 0 &&
+  start < grid.cells.length &&
+  grid.cells[start] !== Tile.Wall &&
+  (goal === -1 || (goal < grid.cells.length && grid.cells[goal] !== Tile.Wall))
 
 const finish = function* (
   parent: Int32Array,

@@ -20,7 +20,7 @@ export const fromAscii = (rows: readonly string[]): Board => {
   rows.forEach((row, y) =>
     [...row].forEach((c, x) => {
       board.grid.cells[y * row.length + x] = c === "#" ? Tile.Wall : Tile.Floor
-    })
+    }),
   )
   return board
 }
@@ -31,8 +31,10 @@ export const borderIsWall = ({ width, height, cells }: Grid) =>
       cells[y0 * width + x] === Tile.Wall &&
       cells[y1 * width + x] === Tile.Wall,
   ) &&
-  Array.from({ length: height }, (_, y) => y).every((y) =>
-    cells[y * width] === Tile.Wall && cells[y * width + width - 1] === Tile.Wall
+  Array.from({ length: height }, (_, y) => y).every(
+    (y) =>
+      cells[y * width] === Tile.Wall &&
+      cells[y * width + width - 1] === Tile.Wall,
   )
 
 export const equalCells = (a: Grid, b: Grid) =>

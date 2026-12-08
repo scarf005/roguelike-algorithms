@@ -57,12 +57,14 @@ export const BrogueView = () => {
     const events = result()?.events ?? []
     return events.flatMap((entry, index) =>
       index === 0 || entry.phase !== events[index - 1].phase
-        ? [{
-          position: index + 1,
-          phase: entry.phase,
-          attempt: entry.generationAttempt,
-        }]
-        : []
+        ? [
+            {
+              position: index + 1,
+              phase: entry.phase,
+              attempt: entry.generationAttempt,
+            },
+          ]
+        : [],
     )
   })
   const draw = () => {
@@ -81,12 +83,13 @@ export const BrogueView = () => {
     history.replaceState(
       null,
       "",
-      "#" + new URLSearchParams({
-        view: "brogue",
-        seed: header.seed,
-        depth: String(header.depth),
-        step: String(cursor()),
-      }),
+      "#" +
+        new URLSearchParams({
+          view: "brogue",
+          seed: header.seed,
+          depth: String(header.depth),
+          step: String(cursor()),
+        }),
     )
   }
   const seek = (position: number, writeHash = true) => {
@@ -123,9 +126,10 @@ export const BrogueView = () => {
   const jump = (direction: number) => {
     pause()
     const entries = phases()
-    const entry = direction > 0
-      ? entries.find((entry) => entry.position > cursor())
-      : entries.findLast((entry) => entry.position < cursor())
+    const entry =
+      direction > 0
+        ? entries.find((entry) => entry.position > cursor())
+        : entries.findLast((entry) => entry.position < cursor())
     seek(entry?.position ?? (direction > 0 ? result()!.events.length : 0))
   }
   const stopGeneration = () => {
@@ -169,9 +173,11 @@ export const BrogueView = () => {
       })
       worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
         if (
-          !("requestId" in data) || data.requestId !== id ||
+          !("requestId" in data) ||
+          data.requestId !== id ||
           id !== String(requestId)
-        ) return
+        )
+          return
         if (data.type === "progress") {
           setStatus(
             `${phaseTitle(data.phase)} (${data.completed}${
@@ -228,11 +234,16 @@ export const BrogueView = () => {
       target instanceof HTMLElement &&
       (target.closest("input, select, textarea, button, a") ||
         target.isContentEditable)
-    ) return
+    )
+      return
     if (
-      keyboard.altKey || keyboard.ctrlKey || keyboard.metaKey || !playback ||
+      keyboard.altKey ||
+      keyboard.ctrlKey ||
+      keyboard.metaKey ||
+      !playback ||
       loading()
-    ) return
+    )
+      return
     if (keyboard.code === "Space") togglePlay()
     else if (keyboard.code === "ArrowRight") {
       keyboard.shiftKey ? jump(1) : step(1)
@@ -261,12 +272,14 @@ export const BrogueView = () => {
       entry.reason,
       entry.details?.roomType,
       entry.details?.blueprint !== undefined &&
-      `blueprint ${entry.details.blueprint}`,
+        `blueprint ${entry.details.blueprint}`,
       entry.details?.pathDistance !== undefined &&
-      `path distance ${entry.details.pathDistance}`,
+        `path distance ${entry.details.pathDistance}`,
       entry.details?.iteration !== undefined &&
-      `environment update ${entry.details.iteration}`,
-    ].filter((value) => typeof value === "string").join(" · ")
+        `environment update ${entry.details.iteration}`,
+    ]
+      .filter((value) => typeof value === "string")
+      .join(" · ")
   }
   return (
     <main class="brogue-tool">
@@ -314,15 +327,19 @@ export const BrogueView = () => {
         </Show>
       </form>
       <Show when={error()}>
-        <p class="brogue-error" role="alert">{error()}</p>
+        <p class="brogue-error" role="alert">
+          {error()}
+        </p>
       </Show>
       <Show when={status()}>
-        <p class="brogue-status" role="status">{status()}</p>
+        <p class="brogue-status" role="status">
+          {status()}
+        </p>
       </Show>
       <Show when={result()}>
         <p class="brogue-status">
-          Seed {result()!.header.seed} · depth {result()!.header.depth}{" "}
-          · standard CE v1.15.1
+          Seed {result()!.header.seed} · depth {result()!.header.depth} ·
+          standard CE v1.15.1
         </p>
       </Show>
       <div class="brogue-map" aria-busy={loading()}>
@@ -345,8 +362,8 @@ export const BrogueView = () => {
           {playing()
             ? "Pause"
             : cursor() === result()?.events.length
-            ? "Replay"
-            : "Play"}
+              ? "Replay"
+              : "Play"}
         </button>
         <button
           type="button"
@@ -390,8 +407,10 @@ export const BrogueView = () => {
           Jump to phase
           <select
             disabled={!result()}
-            value={phases().findLast((entry) => entry.position <= cursor())
-              ?.position ?? 0}
+            value={
+              phases().findLast((entry) => entry.position <= cursor())
+                ?.position ?? 0
+            }
             onChange={(e) => {
               pause()
               seek(Number(e.currentTarget.value))
@@ -450,10 +469,10 @@ export const BrogueView = () => {
                   {kind === "doors"
                     ? "Door sites"
                     : kind === "lake"
-                    ? "Lake / flood-reached floor"
-                    : kind === "choke"
-                    ? "Choke area (brighter = more cells behind exit)"
-                    : kind[0].toUpperCase() + kind.slice(1)}
+                      ? "Lake / flood-reached floor"
+                      : kind === "choke"
+                        ? "Choke area (brighter = more cells behind exit)"
+                        : kind[0].toUpperCase() + kind.slice(1)}
                 </li>
               )}
             </For>
@@ -461,13 +480,15 @@ export const BrogueView = () => {
               <span
                 class="brogue-swatch"
                 style={{ background: REJECTION_COLOR }}
-              />Rejected / rolled back / not flood-reached
+              />
+              Rejected / rolled back / not flood-reached
             </li>
             <li>
               <span
                 class="brogue-swatch"
                 style={{ border: `1px solid ${WITNESS_COLOR}` }}
-              />Rejection witness
+              />
+              Rejection witness
             </li>
             <li>
               <span aria-hidden="true">&lt; &gt; Ω @</span>Stairs / player
@@ -481,9 +502,8 @@ export const BrogueView = () => {
         <a href="https://github.com/tmewett/BrogueCE">
           Brogue: Community Edition
         </a>{" "}
-        v1.15.1.{" "}
-        Brogue by Brian Walker; Community Edition maintained by the Brogue CE
-        contributors.{" "}
+        v1.15.1. Brogue by Brian Walker; Community Edition maintained by the
+        Brogue CE contributors.{" "}
         <a href="https://github.com/scarf005/roguelike-algorithms">
           Source and build instructions
         </a>{" "}

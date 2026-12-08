@@ -3,14 +3,9 @@ export const BROGUE_HEIGHT = 29
 export const BROGUE_CELL_COUNT = BROGUE_WIDTH * BROGUE_HEIGHT
 export const UPSTREAM_COMMIT = "1ba4240b7a928ddf0ffb772717bf1d433cd63804"
 
-export const TERRAIN_ORDER = [
-  "DUNGEON",
-  "LIQUID",
-  "GAS",
-  "SURFACE",
-] as const
+export const TERRAIN_ORDER = ["DUNGEON", "LIQUID", "GAS", "SURFACE"] as const
 
-export type TerrainName = typeof TERRAIN_ORDER[number]
+export type TerrainName = (typeof TERRAIN_ORDER)[number]
 export type BrogueSeed = string
 export type BrogueDepth = number
 export type TracePhase =
@@ -167,12 +162,12 @@ export type WorkerRequest = WorkerGenerate | WorkerCancel | { type: "ping" }
 export type WorkerResponse =
   | { type: "ready"; requestId?: string }
   | {
-    type: "progress"
-    requestId: string
-    phase: TracePhase
-    completed: number
-    total?: number
-  }
+      type: "progress"
+      requestId: string
+      phase: TracePhase
+      completed: number
+      total?: number
+    }
   | { type: "result"; requestId: string; result: EngineResult }
   | { type: "error"; requestId: string; code: string; message: string }
   | { type: "pong" }

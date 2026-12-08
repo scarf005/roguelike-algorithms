@@ -8,7 +8,7 @@ export const SIZES = [
   { width: 240, height: 150 },
 ] as const
 
-export type Size = typeof SIZES[number]
+export type Size = (typeof SIZES)[number]
 
 export const sizeLabel = ({ width, height }: Size) => `${width}x${height}`
 
@@ -39,18 +39,20 @@ export const parseConfig = (hash: string): Config => {
   return {
     alg: findAlgo(alg) ? alg : DEFAULT_CONFIG.alg,
     seed: params.get("seed") || DEFAULT_CONFIG.seed,
-    size: SIZES.find((s) => sizeLabel(s) === params.get("size")) ??
+    size:
+      SIZES.find((s) => sizeLabel(s) === params.get("size")) ??
       DEFAULT_CONFIG.size,
     map: GENERATORS.some((g) => g.id === map) ? map : DEFAULT_CONFIG.map,
-    radius: Number.isInteger(radius) && radius >= RADIUS.min &&
-        radius <= RADIUS.max
-      ? radius
-      : DEFAULT_CONFIG.radius,
+    radius:
+      Number.isInteger(radius) && radius >= RADIUS.min && radius <= RADIUS.max
+        ? radius
+        : DEFAULT_CONFIG.radius,
   }
 }
 
 export const formatConfig = (c: Config) =>
-  "#" + new URLSearchParams({
+  "#" +
+  new URLSearchParams({
     alg: c.alg,
     seed: c.seed,
     size: sizeLabel(c.size),
