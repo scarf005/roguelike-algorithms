@@ -1,3 +1,4 @@
+import { test } from "vite-plus/test"
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
 import { applyStep, createBoard } from "./board.ts"
 import {
@@ -21,16 +22,21 @@ const generators: Record<string, MapGenerator<unknown>> = {
   maze: recursiveBacktracker,
 }
 
-const sizes = [[80, 50], [160, 100], [41, 25], [40, 24]] as const
+const sizes = [
+  [80, 50],
+  [160, 100],
+  [41, 25],
+  [40, 24],
+] as const
 
 for (const [name, gen] of Object.entries(generators)) {
-  Deno.test(`${name}: same seed reproduces, different seed differs`, () => {
+  test(`${name}: same seed reproduces, different seed differs`, () => {
     const a = generate(gen, 80, 50, "seed-a").grid
     assert(equalCells(a, generate(gen, 80, 50, "seed-a").grid))
     assert(!equalCells(a, generate(gen, 80, 50, "seed-b").grid))
   })
 
-  Deno.test(`${name}: border stays wall and map is not empty`, () => {
+  test(`${name}: border stays wall and map is not empty`, () => {
     for (const [w, h] of sizes) {
       for (const seed of ["1", "2", "3"]) {
         const { grid } = generate(gen, w, h, seed)
@@ -40,7 +46,7 @@ for (const [name, gen] of Object.entries(generators)) {
     }
   })
 
-  Deno.test(`${name}: steps describe the result without full grid copies`, () => {
+  test(`${name}: steps describe the result without full grid copies`, () => {
     const board = createBoard(80, 50)
     const gen2 = gen(board.grid, createRng("steps"))
     let steps = 0
@@ -49,14 +55,11 @@ for (const [name, gen] of Object.entries(generators)) {
       steps++
     }
     assert(steps > 1)
-    assertEquals(
-      board.grid.cells,
-      generate(gen, 80, 50, "steps").grid.cells,
-    )
+    assertEquals(board.grid.cells, generate(gen, 80, 50, "steps").grid.cells)
   })
 }
 
-Deno.test("caves: keep-largest leaves exactly one connected region", () => {
+test("caves: keep-largest leaves exactly one connected region", () => {
   for (let s = 0; s < 20; s++) {
     const { grid } = generate(cellularCaves, 120, 75, `cave-${s}`)
     assertEquals(regionCount(grid), 1, `seed cave-${s}`)
@@ -64,13 +67,13 @@ Deno.test("caves: keep-largest leaves exactly one connected region", () => {
   }
 })
 
-Deno.test("drunkard: one region covering about 40% of the interior", () => {
+test("drunkard: one region covering about 40% of the interior", () => {
   const { grid } = generate(drunkardsWalk, 80, 50, "walk")
   assertEquals(regionCount(grid), 1)
   assertEquals(countTiles(grid, Tile.Floor), Math.floor(78 * 48 * 0.4))
 })
 
-Deno.test("maze: perfect maze, connected with 2N-1 floor cells", () => {
+test("maze: perfect maze, connected with 2N-1 floor cells", () => {
   for (const [w, h] of sizes) {
     const { grid } = generate(recursiveBacktracker, w, h, "maze")
     const n = ((w - 1) >> 1) * ((h - 1) >> 1)
@@ -86,7 +89,7 @@ Deno.test("maze: perfect maze, connected with 2N-1 floor cells", () => {
   }
 })
 
-Deno.test("maze: grid too small for a cell stays solid", () => {
+test("maze: grid too small for a cell stays solid", () => {
   const { grid } = generate(recursiveBacktracker, 2, 2, "tiny")
   assertEquals(countTiles(grid, Tile.Wall), 4)
 })
@@ -94,10 +97,11 @@ Deno.test("maze: grid too small for a cell stays solid", () => {
 const separate = (a: Room, b: Room) =>
   a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
 
-for (
-  const [name, gen] of [["bsp", bspDungeon], ["rooms", randomRooms]] as const
-) {
-  Deno.test(`${name}: rooms are disjoint, inside the border and floored`, () => {
+for (const [name, gen] of [
+  ["bsp", bspDungeon],
+  ["rooms", randomRooms],
+] as const) {
+  test(`${name}: rooms are disjoint, inside the border and floored`, () => {
     for (let s = 0; s < 10; s++) {
       const { grid, result: rooms } = generate(gen, 100, 60, `r-${s}`)
       assert(rooms.length >= 2)
@@ -114,7 +118,7 @@ for (
     }
   })
 
-  Deno.test(`${name}: all rooms are connected`, () => {
+  test(`${name}: all rooms are connected`, () => {
     for (let s = 0; s < 10; s++) {
       const { grid } = generate(gen, 100, 60, `c-${s}`)
       assertEquals(regionCount(grid), 1, `seed c-${s}`)
@@ -122,7 +126,7 @@ for (
   })
 }
 
-Deno.test("bsp: a grid too small to split yields a single room", () => {
+test("bsp: a grid too small to split yields a single room", () => {
   const { result: rooms } = generate(bspDungeon, 12, 12, "small")
   assertEquals(rooms.length, 1)
   assertNotEquals(rooms[0].w, 0)

@@ -1,3 +1,4 @@
+import { test } from "vite-plus/test"
 import { assert, assertEquals } from "@std/assert"
 import { DIST_UNSET, drain } from "./board.ts"
 import { cellularCaves, randomRooms } from "./generators.ts"
@@ -38,35 +39,26 @@ const run = (
 const algos = { bfs, dijkstra, astar }
 
 for (const [name, algo] of Object.entries(algos)) {
-  Deno.test(`${name}: start == goal is a zero-length path`, () => {
+  test(`${name}: start == goal is a zero-length path`, () => {
     const { path } = run(algo, ["...", "..."], [1, 1], [1, 1])
     assertEquals(path, [4])
   })
 
-  Deno.test(`${name}: no path when the goal is walled off`, () => {
+  test(`${name}: no path when the goal is walled off`, () => {
     const { path, board } = run(algo, [".#.", ".#.", ".#."], [0, 1], [2, 1])
     assertEquals(path, undefined)
     assertEquals(board.phase, "No path")
     assert(!board.overlay.includes(3)) // Mark.Path never drawn
   })
 
-  Deno.test(`${name}: start or goal inside a wall yields nothing`, () => {
+  test(`${name}: start or goal inside a wall yields nothing`, () => {
     assertEquals(run(algo, ["#..", "..."], [0, 0], [2, 1]).path, undefined)
     assertEquals(run(algo, ["...", "..#"], [0, 0], [2, 1]).path, undefined)
   })
 
-  Deno.test(`${name}: routes around walls and never cuts corners`, () => {
+  test(`${name}: routes around walls and never cuts corners`, () => {
     // the diagonal gap between the two walls is not passable
-    const { path } = run(
-      algo,
-      [
-        ".#..",
-        "#...",
-        "....",
-      ],
-      [0, 0],
-      [3, 0],
-    )
+    const { path } = run(algo, [".#..", "#...", "...."], [0, 0], [3, 0])
     assertEquals(path, undefined)
     const open = run(algo, ["....", ".#..", "...."], [0, 1], [3, 1])
     assertEquals(open.path!.length - 1, 4) // the wall forces a detour over the top
@@ -74,14 +66,13 @@ for (const [name, algo] of Object.entries(algos)) {
   })
 }
 
-Deno.test("astar length equals bfs length on random unweighted maps", () => {
+test("astar length equals bfs length on random unweighted maps", () => {
   let compared = 0
-  for (
-    const [gen, seed] of [[cellularCaves, "p1"], [randomRooms, "p2"], [
-      cellularCaves,
-      "p3",
-    ]] as const
-  ) {
+  for (const [gen, seed] of [
+    [cellularCaves, "p1"],
+    [randomRooms, "p2"],
+    [cellularCaves, "p3"],
+  ] as const) {
     const { board } = generate(gen, 60, 40, seed)
     const floors = freeCells(board.grid)
     const rng = createRng(seed)
@@ -99,7 +90,7 @@ Deno.test("astar length equals bfs length on random unweighted maps", () => {
   assertEquals(compared, 75)
 })
 
-Deno.test("dijkstra distances match bfs distances on the whole map", () => {
+test("dijkstra distances match bfs distances on the whole map", () => {
   const { board } = generate(cellularCaves, 60, 40, "dist")
   const start = freeCells(board.grid)[0]
   const b1 = structuredClone(board)
@@ -115,11 +106,11 @@ Deno.test("dijkstra distances match bfs distances on the whole map", () => {
   assert(b2.maxDist > 10)
 })
 
-Deno.test("dijkstra: costly tiles are avoided when a cheaper detour exists", () => {
+test("dijkstra: costly tiles are avoided when a cheaper detour exists", () => {
   const board = fromAscii(["....", "....", "...."])
   board.grid.cells[5] = Tile.Door // (1,1) costs 10
   board.grid.cells[6] = Tile.Door
-  const cost = (t: number) => t === Tile.Door ? 10 : 1
+  const cost = (t: number) => (t === Tile.Door ? 10 : 1)
   const path = drain(
     board,
     dijkstra(board.grid, { start: 4, goal: 7 }, cost),
@@ -128,7 +119,7 @@ Deno.test("dijkstra: costly tiles are avoided when a cheaper detour exists", () 
   assertEquals(path.length - 1, 3)
 })
 
-Deno.test("astar explores fewer cells than bfs on an open field", () => {
+test("astar explores fewer cells than bfs on an open field", () => {
   const rows = Array.from({ length: 40 }, () => ".".repeat(60))
   const visited = (algo: typeof bfs) => {
     const b = fromAscii(rows)
@@ -139,7 +130,7 @@ Deno.test("astar explores fewer cells than bfs on an open field", () => {
   assert(a < b / 4, `astar ${a} vs bfs ${b}`)
 })
 
-Deno.test("astar: start == goal works and a missing goal finds nothing", () => {
+test("astar: start == goal works and a missing goal finds nothing", () => {
   const { path } = run(astar, ["..."], [0, 0], [0, 0])
   assertEquals(path, [0])
   const b = fromAscii(["..."])

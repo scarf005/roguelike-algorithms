@@ -1,16 +1,18 @@
-const [seed, depth, output, binary] = Deno.args
-if (!seed || !depth || !output || !binary || Deno.args.length > 4) {
+import { spawnSync } from "node:child_process"
+import { writeFile } from "node:fs/promises"
+
+const args = process.argv.slice(2)
+const [seed, depth, output, binary] = args
+if (!seed || !depth || !output || !binary || args.length > 4) {
   throw new Error(
-    "usage: deno run -A scripts/brogue/native.ts SEED DEPTH OUTPUT NATIVE_BINARY",
+    "usage: node scripts/brogue/native.ts SEED DEPTH OUTPUT NATIVE_BINARY",
   )
 }
-const command = new Deno.Command(binary, {
-  args: [seed, depth],
-  stdout: "piped",
-  stderr: "inherit",
+const result = spawnSync(binary, [seed, depth], {
+  stdio: ["ignore", "pipe", "inherit"],
+  maxBuffer: 256 * 1024 * 1024,
 })
-const result = await command.output()
-if (!result.success) {
-  throw new Error(`native dump failed with status ${result.code}`)
+if (result.status !== 0) {
+  throw new Error(`native dump failed with status ${result.status}`)
 }
-await Deno.writeFile(output, result.stdout)
+await writeFile(output, result.stdout)

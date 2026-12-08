@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises"
+import { test } from "vite-plus/test"
 import { assert, assertEquals } from "@std/assert"
 
 type WasmModule = {
@@ -65,27 +67,30 @@ const cases = [
 ]
 
 const load = async (): Promise<WasmModule> => {
-  const imported = await import(
+  const imported = (await import(
     new URL("../../public/brogue/brogue.js", import.meta.url).href
-  ) as {
-    default: (options: { wasmBinary: ArrayBuffer }) => Promise<WasmModule>
+  )) as {
+    default: (options: { wasmBinary: Uint8Array }) => Promise<WasmModule>
   }
-  const bytes = await Deno.readFile(
+  const bytes = await readFile(
     new URL("../../public/brogue/brogue.wasm", import.meta.url),
   )
-  return await imported.default({ wasmBinary: bytes.buffer as ArrayBuffer })
+  return await imported.default({ wasmBinary: bytes })
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
-const generate = (
-  { module, mode, seed, depth }: {
-    module: WasmModule
-    mode: number
-    seed: bigint
-    depth: number
-  },
-): Dump => {
+const generate = ({
+  module,
+  mode,
+  seed,
+  depth,
+}: {
+  module: WasmModule
+  mode: number
+  seed: bigint
+  depth: number
+}): Dump => {
   module._engine_set_mode(mode)
   assert(
     module._engine_generate(
@@ -118,9 +123,15 @@ const currentValue = (state: State, write: Write): number => {
   throw new Error(`unknown observer write plane/index: ${plane}/${index}`)
 }
 
-const setValue = (
-  { state, write, value }: { state: State; write: Write; value: number },
-): void => {
+const setValue = ({
+  state,
+  write,
+  value,
+}: {
+  state: State
+  write: Write
+  value: number
+}): void => {
   const [plane, layer, index] = write
   if (plane === 0) state.terrain[layer][index] = value
   else if (plane === 1) state.volume[index] = value
@@ -133,9 +144,15 @@ const setValue = (
   else throw new Error(`unknown observer write plane/index: ${plane}/${index}`)
 }
 
-const apply = (
-  { state, write, reverse }: { state: State; write: Write; reverse: boolean },
-): void => {
+const apply = ({
+  state,
+  write,
+  reverse,
+}: {
+  state: State
+  write: Write
+  reverse: boolean
+}): void => {
   const [, , , before, after] = write
   const expected = reverse ? after : before
   const next = reverse ? before : after
@@ -188,9 +205,15 @@ const assertReverseReplay = (dump: Dump): void => {
   assertEquals(reverse, initial)
 }
 
-const assertObserverModes = (
-  { module, seed, depth }: { module: WasmModule; seed: bigint; depth: number },
-): void => {
+const assertObserverModes = ({
+  module,
+  seed,
+  depth,
+}: {
+  module: WasmModule
+  seed: bigint
+  depth: number
+}): void => {
   const off = generate({ module, mode: 0, seed, depth })
   const phase = generate({ module, mode: 1, seed, depth })
   const full = generate({ module, mode: 2, seed, depth })
@@ -210,9 +233,9 @@ const assertObserverModes = (
   assert(phase.events.every((event) => event.kind === "phase"))
   assertEquals(
     phase.events.map((event) => event.phase),
-    full.events.filter((event) => event.kind === "phase").map((event) =>
-      event.phase
-    ),
+    full.events
+      .filter((event) => event.kind === "phase")
+      .map((event) => event.phase),
   )
   assert(full.events.length > 1000)
   assertEquals(
@@ -224,17 +247,16 @@ const assertObserverModes = (
   const overlayKinds = new Set(
     full.events.flatMap((event) => event.overlay?.kind ?? []),
   )
-  for (
-    const kind of [
-      "roomCandidate",
-      "scratchroomgrid",
-      "lakeFootprint",
-      "lakeFloodMap",
-      "wreath",
-      "chokeGrid",
-      "machineInterior",
-    ]
-  ) assert(overlayKinds.has(kind), `missing ${kind} overlay`)
+  for (const kind of [
+    "roomCandidate",
+    "scratchroomgrid",
+    "lakeFootprint",
+    "lakeFloodMap",
+    "wreath",
+    "chokeGrid",
+    "machineInterior",
+  ])
+    assert(overlayKinds.has(kind), `missing ${kind} overlay`)
   for (const event of full.events) {
     if (event.overlay) {
       assertEquals(event.overlay.indices.length, event.overlay.values.length)
@@ -244,14 +266,14 @@ const assertObserverModes = (
   assert(full.final.roomGrid.every((value) => value === 0))
 }
 
-Deno.test("observer modes are neutral and replay every emitted plane", async () => {
+test("observer modes are neutral and replay every emitted plane", async () => {
   const module = await load()
   for (const { seed, depth } of cases) {
     assertObserverModes({ module, seed, depth })
   }
 })
 
-Deno.test("observer rejects invalid seeds and depths", async () => {
+test("observer rejects invalid seeds and depths", async () => {
   const module = await load()
   module._engine_set_mode(2)
   assertEquals(module._engine_generate(0, 0, 1), 0)
@@ -259,19 +281,20 @@ Deno.test("observer rejects invalid seeds and depths", async () => {
   assertEquals(module._engine_generate(0, 1, 27), 0)
 })
 
-Deno.test("native rollback reports the C restoration writes", async () => {
+test("native rollback reports the C restoration writes", async () => {
   const module = await load()
   const dump = generate({ module, mode: 2, seed: 1n, depth: 13 })
-  const rollbackIndex = dump.events.findIndex((event) =>
-    event.kind === "rollback"
+  const rollbackIndex = dump.events.findIndex(
+    (event) => event.kind === "rollback",
   )
   assert(rollbackIndex >= 1, "seed 1 depth 13 did not exercise rollback")
   const rollback = dump.events[rollbackIndex]
   assertEquals(rollback.reason, "feature-instance-shortfall")
   assertEquals(rollback.details.actualRestoration, true)
   assert(
-    rollback.writes.some(([plane, , , before, after]) =>
-      plane >= 0 && plane <= 3 && before !== after
+    rollback.writes.some(
+      ([plane, , , before, after]) =>
+        plane >= 0 && plane <= 3 && before !== after,
     ),
     "rollback did not expose restored C map writes",
   )

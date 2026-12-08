@@ -1,3 +1,4 @@
+import { test } from "vite-plus/test"
 import { assertEquals, assertThrows } from "@std/assert"
 import { createPlayback } from "./playback.ts"
 import { replayTrace } from "./trace.ts"
@@ -43,13 +44,12 @@ const fixture = (): EngineResult => {
       phase: "firstEntry",
       sourceFunction: "startLevel",
       kind: "checkpoint",
-      writes: [[0, 1, 73, 0, 3], [5, 0, 0, -1, 42], [5, 0, 1, -1, 73], [
-        5,
-        0,
-        2,
-        -1,
-        41,
-      ]],
+      writes: [
+        [0, 1, 73, 0, 3],
+        [5, 0, 0, -1, 42],
+        [5, 0, 1, -1, 73],
+        [5, 0, 2, -1, 41],
+      ],
       markers: { up: 42, down: 73, player: 41 },
     },
   ]
@@ -66,17 +66,20 @@ const fixture = (): EngineResult => {
       boundary: "canonical-first-entry",
     },
     events,
-    checkpoints: [{ id: 0, state: initial }, {
-      id: 1,
-      state: replayTrace(initial, { events, through: 1 }),
-    }],
+    checkpoints: [
+      { id: 0, state: initial },
+      {
+        id: 1,
+        state: replayTrace(initial, { events, through: 1 }),
+      },
+    ],
     final: { id: 2, state: replayTrace(initial, { events }) },
     tileCatalog: [],
     rngState: [],
   }
 }
 
-Deno.test("playback: forward/back/scrub agree with replay from initial state", () => {
+test("playback: forward/back/scrub agree with replay from initial state", () => {
   const result = fixture()
   const playback = createPlayback(result)
   for (const position of [0, 1, 3, 2, 1, 0, 3, 0, 2]) {
@@ -92,7 +95,7 @@ Deno.test("playback: forward/back/scrub agree with replay from initial state", (
   assertEquals(result.checkpoints[0].state.terrain[0][42], 0)
 })
 
-Deno.test("playback: invalid scrub positions fail instead of corrupting cursor", () => {
+test("playback: invalid scrub positions fail instead of corrupting cursor", () => {
   const playback = createPlayback(fixture())
   for (const position of [-1, 0.5, 4, NaN, Infinity]) {
     assertThrows(
@@ -104,7 +107,7 @@ Deno.test("playback: invalid scrub positions fail instead of corrupting cursor",
   }
 })
 
-Deno.test("playback: missing initial checkpoint is a clear trace error", () => {
+test("playback: missing initial checkpoint is a clear trace error", () => {
   const result = fixture()
   assertThrows(
     () => createPlayback({ ...result, checkpoints: [] }),

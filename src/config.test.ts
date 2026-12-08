@@ -1,3 +1,4 @@
+import { test } from "vite-plus/test"
 import { assertEquals } from "@std/assert"
 import {
   Config,
@@ -7,7 +8,7 @@ import {
   SIZES,
 } from "./config.ts"
 
-Deno.test("config: format and parse round-trip", () => {
+test("config: format and parse round-trip", () => {
   const c: Config = {
     alg: "astar",
     seed: "a b&c=d/é",
@@ -18,7 +19,7 @@ Deno.test("config: format and parse round-trip", () => {
   assertEquals(parseConfig(formatConfig(c)), c)
 })
 
-Deno.test("config: empty or garbage hashes fall back to defaults", () => {
+test("config: empty or garbage hashes fall back to defaults", () => {
   assertEquals(parseConfig(""), DEFAULT_CONFIG)
   assertEquals(parseConfig("#"), DEFAULT_CONFIG)
   assertEquals(
@@ -28,7 +29,7 @@ Deno.test("config: empty or garbage hashes fall back to defaults", () => {
   assertEquals(parseConfig("#radius=2.5&map=astar"), DEFAULT_CONFIG)
 })
 
-Deno.test("config: valid fields survive next to invalid ones", () => {
+test("config: valid fields survive next to invalid ones", () => {
   assertEquals(parseConfig("#alg=maze&seed=x&radius=1").alg, "maze")
   assertEquals(parseConfig("#alg=maze&seed=x&radius=1").seed, "x")
   assertEquals(parseConfig("#alg=maze&seed=x&radius=1").radius, 12)
