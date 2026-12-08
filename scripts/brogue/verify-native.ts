@@ -1,3 +1,8 @@
+import { spawnSync } from "node:child_process"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname } from "node:path"
+
 type WasmModule = {
   _engine_generate: (high: number, low: number, depth: number) => number
   _engine_set_mode: (mode: number) => void
@@ -22,35 +27,34 @@ type VerifyArguments = {
   buildRepo?: string
 }
 
-const decoder = new TextDecoder()
-
 const loadWasm = async (): Promise<WasmModule> => {
-  const imported = await import(
+  const imported = (await import(
     new URL("../../public/brogue/brogue.js", import.meta.url).href
-  ) as {
-    default: (options: { wasmBinary: ArrayBuffer }) => Promise<WasmModule>
+  )) as {
+    default: (options: { wasmBinary: Uint8Array }) => Promise<WasmModule>
   }
-  const bytes = await Deno.readFile(
+  const bytes = await readFile(
     new URL("../../public/brogue/brogue.wasm", import.meta.url),
   )
-  return await imported.default({ wasmBinary: bytes.buffer as ArrayBuffer })
+  return await imported.default({ wasmBinary: bytes })
 }
 
 const readBaselines = async (): Promise<Baseline[]> => {
-  const csv = await Deno.readTextFile(
+  const csv = await readFile(
     new URL("../../docs/phase1-evidence/comparisons.csv", import.meta.url),
+    "utf8",
   )
   const rows = csv.trim().split(/\r?\n/).slice(1)
-  const baselines = rows.map((row) => ({ row, columns: row.split(",") }))
-    .filter(({ columns }) => columns[2] === "baseline").map(
-      ({ row, columns }): Baseline => {
-        const [seed, depth, , , , , , , hash] = columns
-        if (!seed || !depth || !hash || hash === "?") {
-          throw new Error(`baseline row has no hash: ${row}`)
-        }
-        return { seed, depth: Number(depth), hash }
-      },
-    )
+  const baselines = rows
+    .map((row) => ({ row, columns: row.split(",") }))
+    .filter(({ columns }) => columns[2] === "baseline")
+    .map(({ row, columns }): Baseline => {
+      const [seed, depth, , , , , , , hash] = columns
+      if (!seed || !depth || !hash || hash === "?") {
+        throw new Error(`baseline row has no hash: ${row}`)
+      }
+      return { seed, depth: Number(depth), hash }
+    })
   if (baselines.length !== 15) {
     throw new Error(`expected 15 baseline comparisons, got ${baselines.length}`)
   }
@@ -74,9 +78,9 @@ const hashTerrain = async (terrain: number[][]): Promise<string> => {
     "SHA-256",
     new TextEncoder().encode(lines.join("")),
   )
-  return [...new Uint8Array(digest)].map((value) =>
-    value.toString(16).padStart(2, "0")
-  ).join("")
+  return [...new Uint8Array(digest)]
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")
 }
 
 const finalTerrain = (dump: NativeDump): number[][] => {
@@ -99,7 +103,7 @@ const parseArguments = (args: string[]): VerifyArguments => {
   }
   if ((result.binary ? 1 : 0) + (result.buildRepo ? 1 : 0) !== 1) {
     throw new Error(
-      "usage: deno run -A scripts/brogue/verify-native.ts --binary PATH | --build-repo PATH",
+      "usage: node scripts/brogue/verify-native.ts --binary PATH | --build-repo PATH",
     )
   }
   return result
@@ -109,28 +113,27 @@ const runNative = async (
   binary: string,
   baseline: Baseline,
 ): Promise<NativeDump> => {
-  const result = await new Deno.Command(binary, {
-    args: [baseline.seed, String(baseline.depth)],
-    stdout: "piped",
-    stderr: "piped",
-  }).output()
-  if (!result.success) {
+  const result = spawnSync(binary, [baseline.seed, String(baseline.depth)], {
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  })
+  if (result.status !== 0) {
     throw new Error(
-      `native dump failed for ${baseline.seed}/${baseline.depth}: ${
-        decoder.decode(result.stderr)
-      }`,
+      `native dump failed for ${baseline.seed}/${baseline.depth}: ${result.stderr}`,
     )
   }
-  return JSON.parse(decoder.decode(result.stdout)) as NativeDump
+  return JSON.parse(result.stdout) as NativeDump
 }
 
-const compare = async (
-  { binary, wasm, baseline }: {
-    binary: string
-    wasm: WasmModule
-    baseline: Baseline
-  },
-): Promise<void> => {
+const compare = async ({
+  binary,
+  wasm,
+  baseline,
+}: {
+  binary: string
+  wasm: WasmModule
+  baseline: Baseline
+}): Promise<void> => {
   const native = await runNative(binary, baseline)
   const nativeTerrain = finalTerrain(native)
   const nativeHash = await hashTerrain(nativeTerrain)
@@ -148,7 +151,8 @@ const compare = async (
       Number(seed & 0xffff_ffffn),
       baseline.depth,
     )
-  ) throw new Error(`WASM rejected ${baseline.seed}/${baseline.depth}`)
+  )
+    throw new Error(`WASM rejected ${baseline.seed}/${baseline.depth}`)
   const wasmDump = JSON.parse(
     wasm.UTF8ToString(wasm._engine_result_ptr(), wasm._engine_result_len()),
   ) as NativeDump
@@ -161,13 +165,13 @@ const compare = async (
   }
 }
 
-export const main = async (args = Deno.args): Promise<void> => {
+export const main = async (args = process.argv.slice(2)): Promise<void> => {
   const options = parseArguments(args)
   let binary = options.binary
   let temporaryBinary: string | undefined
   if (options.buildRepo) {
     const { buildNative } = await import("./native-build.ts")
-    temporaryBinary = await Deno.makeTempFile({ prefix: "brogue-native-" })
+    temporaryBinary = `${await mkdtemp(`${tmpdir()}/brogue-native-`)}/native`
     await buildNative({ repo: options.buildRepo, output: temporaryBinary })
     binary = temporaryBinary
   }
@@ -180,7 +184,9 @@ export const main = async (args = Deno.args): Promise<void> => {
       console.log(`${baseline.seed}/${baseline.depth}: native/WASM/baseline OK`)
     }
   } finally {
-    if (temporaryBinary) await Deno.remove(temporaryBinary).catch(() => {})
+    if (temporaryBinary) {
+      await rm(dirname(temporaryBinary), { recursive: true, force: true })
+    }
   }
 }
 

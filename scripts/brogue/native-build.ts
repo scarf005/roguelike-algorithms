@@ -1,35 +1,42 @@
-import { dirname, resolve } from "@std/path"
+import { spawn } from "node:child_process"
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
+import { dirname, resolve } from "node:path"
 
 export type NativeBuildOptions = {
   repo: string
   output: string
 }
 
-const run = async (
-  { command, args, cwd }: { command: string; args: string[]; cwd: string },
-): Promise<void> => {
-  const result = await new Deno.Command(command, {
-    cwd,
-    args,
-    stdout: "inherit",
-    stderr: "inherit",
-  }).output()
-  if (!result.success) {
-    throw new Error(`${command} failed with status ${result.code}`)
+const run = async ({
+  command,
+  args,
+  cwd,
+}: {
+  command: string
+  args: string[]
+  cwd: string
+}): Promise<void> => {
+  const code = await new Promise<number | null>((resolve, reject) =>
+    spawn(command, args, { cwd, stdio: "inherit" })
+      .on("error", reject)
+      .on("close", resolve),
+  )
+  if (code !== 0) {
+    throw new Error(`${command} failed with status ${code}`)
   }
 }
 
-export const buildNative = async (
-  { repo: repoInput, output: outputInput }: NativeBuildOptions,
-): Promise<void> => {
+export const buildNative = async ({
+  repo: repoInput,
+  output: outputInput,
+}: NativeBuildOptions): Promise<void> => {
   const repo = resolve(repoInput)
   const output = resolve(outputInput)
-  await Deno.mkdir(dirname(output), { recursive: true })
-  await Deno.mkdir(`${repo}/bin`, { recursive: true })
-  const temporaryDirectory = await Deno.makeTempDir({
-    dir: dirname(output),
-    prefix: "brogue-native-build-",
-  })
+  await mkdir(dirname(output), { recursive: true })
+  await mkdir(`${repo}/bin`, { recursive: true })
+  const temporaryDirectory = await mkdtemp(
+    `${dirname(output)}/brogue-native-build-`,
+  )
   try {
     await run({
       command: "make",
@@ -70,12 +77,12 @@ export const buildNative = async (
       cwd: repo,
     })
 
-    const objects = [...Deno.readDirSync(`${repo}/src/brogue`)]
-      .filter((entry) => entry.name.endsWith(".o"))
-      .map((entry) => `src/brogue/${entry.name}`)
-    const variants = [...Deno.readDirSync(`${repo}/src/variants`)]
-      .filter((entry) => entry.name.endsWith(".o"))
-      .map((entry) => `src/variants/${entry.name}`)
+    const objects = (await readdir(`${repo}/src/brogue`))
+      .filter((name) => name.endsWith(".o"))
+      .map((name) => `src/brogue/${name}`)
+    const variants = (await readdir(`${repo}/src/variants`))
+      .filter((name) => name.endsWith(".o"))
+      .map((name) => `src/variants/${name}`)
     await run({
       command: "cc",
       args: [
@@ -93,16 +100,14 @@ export const buildNative = async (
       cwd: repo,
     })
   } finally {
-    await Deno.remove(temporaryDirectory, { recursive: true }).catch(() => {})
+    await rm(temporaryDirectory, { recursive: true, force: true })
   }
 }
 
-export const main = async (args = Deno.args): Promise<void> => {
+export const main = async (args = process.argv.slice(2)): Promise<void> => {
   const [output, repo = "vendor/brogue-ce"] = args
   if (!output || args.length > 2) {
-    throw new Error(
-      "usage: deno task brogue:native OUTPUT [BROGUE_REPO]",
-    )
+    throw new Error("usage: pnpm brogue:native OUTPUT [BROGUE_REPO]")
   }
   await buildNative({ repo, output })
 }

@@ -1,7 +1,7 @@
 import { createGrid, Grid, Mark } from "./grid.ts"
 
 export const Layer = { Cells: 0, Overlay: 1, Dist: 2 } as const
-export type LayerId = typeof Layer[keyof typeof Layer]
+export type LayerId = (typeof Layer)[keyof typeof Layer]
 
 export const DIST_UNSET = 0xffff
 

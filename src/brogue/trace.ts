@@ -58,17 +58,21 @@ const applyWrite = (
   if (plane === 4 && !state.roomGrid) {
     state.roomGrid = new Int16Array(state.terrain[0].length)
   }
-  const target = plane === 0
-    ? state.terrain[layer]
-    : plane === 1
-    ? state.volume
-    : plane === 2
-    ? state.flags
-    : plane === 3
-    ? state.machine
-    : state.roomGrid
+  const target =
+    plane === 0
+      ? state.terrain[layer]
+      : plane === 1
+        ? state.volume
+        : plane === 2
+          ? state.flags
+          : plane === 3
+            ? state.machine
+            : state.roomGrid
   if (
-    !target || !Number.isInteger(index) || index < 0 || index >= target.length
+    !target ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= target.length
   ) {
     throw new Error("Trace write references an invalid board coordinate")
   }
@@ -94,15 +98,18 @@ const applyEvent = (
     state.activeOverlay = cloneOverlay(event.overlay)
     if (
       event.markers &&
-      ["up", "down", "player"].some((key) =>
-        event.markers![key as keyof typeof event.markers] !==
-          state.markers[key as keyof typeof state.markers]
+      ["up", "down", "player"].some(
+        (key) =>
+          event.markers![key as keyof typeof event.markers] !==
+          state.markers[key as keyof typeof state.markers],
       )
-    ) throw new Error("Trace markers do not match their deltas")
+    )
+      throw new Error("Trace markers do not match their deltas")
     state.sequence = event.sequence
   }
   state.phase = reverse
-    ? event.previousPhase ?? (event.sequence === 0 ? "clearLevel" : state.phase)
+    ? (event.previousPhase ??
+      (event.sequence === 0 ? "clearLevel" : state.phase))
     : event.phase
 }
 
@@ -113,7 +120,10 @@ export const applyTraceEvent = (state: CheckpointState, event: TraceEvent) =>
 /** Apply at most `through` events. `through` is a count, not a sequence. */
 export const replayTrace = (
   initial: CheckpointState,
-  { events, through = events.length }: {
+  {
+    events,
+    through = events.length,
+  }: {
     events: readonly TraceEvent[]
     through?: number
   },
@@ -128,7 +138,10 @@ export const replayTrace = (
 /** Reverse events from a state that has all `from` events applied. */
 export const reverseTrace = (
   state: CheckpointState,
-  { events, from = events.length }: {
+  {
+    events,
+    from = events.length,
+  }: {
     events: readonly TraceEvent[]
     from?: number
   },

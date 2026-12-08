@@ -33,8 +33,7 @@ const GROUPS: readonly [AlgoKind, string][] = [
 const HINTS: Record<AlgoKind, string> = {
   generate: "",
   fov: "Click or drag on the map to move the viewer.",
-  path:
-    "Click or drag to set the start. Shift-click, right-click or the Goal toggle sets the goal.",
+  path: "Click or drag to set the start. Shift-click, right-click or the Goal toggle sets the goal.",
 }
 
 const speedLabel = (i: number) =>
@@ -149,14 +148,12 @@ export const App = () => {
             onChange={(e) =>
               update({
                 size: SIZES.find((s) => sizeLabel(s) === e.currentTarget.value),
-              })}
+              })
+            }
           >
             <For each={SIZES}>
               {(s) => (
-                <option
-                  value={sizeLabel(s)}
-                  selected={s === config().size}
-                >
+                <option value={sizeLabel(s)} selected={s === config().size}>
                   {sizeLabel(s)}
                 </option>
               )}
@@ -223,12 +220,16 @@ export const App = () => {
         <div class="buttons">
           <button
             type="button"
-            onClick={() => state().playing ? sim.pause() : sim.play()}
+            onClick={() => (state().playing ? sim.pause() : sim.play())}
           >
             {state().playing ? "Pause" : state().done ? "Replay" : "Play"}
           </button>
-          <button type="button" onClick={() => sim.step()}>Step</button>
-          <button type="button" onClick={() => sim.reset()}>Reset</button>
+          <button type="button" onClick={() => sim.step()}>
+            Step
+          </button>
+          <button type="button" onClick={() => sim.reset()}>
+            Reset
+          </button>
         </div>
       </section>
       <div class="stage" ref={wrap}>
@@ -237,17 +238,15 @@ export const App = () => {
           classList={{ interactive: interactive() }}
           onPointerDown={onDown}
           onPointerMove={onMove}
-          onPointerUp={() => dragging = undefined}
-          onPointerCancel={() => dragging = undefined}
+          onPointerUp={() => (dragging = undefined)}
+          onPointerCancel={() => (dragging = undefined)}
           onContextMenu={(e) => e.preventDefault()}
         />
       </div>
       <p class="status">
-        {[
-          state().phase,
-          `${state().steps} steps`,
-          state().done && "done",
-        ].filter(Boolean).join(" · ")}
+        {[state().phase, `${state().steps} steps`, state().done && "done"]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
       <section class="about">
         <h2>{algo().name}</h2>

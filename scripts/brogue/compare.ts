@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises"
+
 type WasmModule = {
   _engine_generate: (high: number, low: number, depth: number) => number
   _engine_result_ptr: () => number
@@ -21,15 +23,15 @@ const seeds = [
 const depths = [1, 13, 26]
 
 const loadWasm = async (): Promise<WasmModule> => {
-  const imported = await import(
+  const imported = (await import(
     new URL("../../public/brogue/brogue.js", import.meta.url).href
-  ) as {
-    default: (options: { wasmBinary: ArrayBuffer }) => Promise<WasmModule>
+  )) as {
+    default: (options: { wasmBinary: Uint8Array }) => Promise<WasmModule>
   }
-  const bytes = await Deno.readFile(
+  const bytes = await readFile(
     new URL("../../public/brogue/brogue.wasm", import.meta.url),
   )
-  return await imported.default({ wasmBinary: bytes.buffer as ArrayBuffer })
+  return await imported.default({ wasmBinary: bytes })
 }
 
 const terrain = (dump: Dump): number[][] => {
@@ -48,14 +50,15 @@ for (const seed of seeds) {
         Number(value & 0xffff_ffffn),
         depth,
       )
-    ) throw new Error(`WASM failed for ${seed}/${depth}`)
+    )
+      throw new Error(`WASM failed for ${seed}/${depth}`)
     const actual = terrain(
       JSON.parse(
         wasm.UTF8ToString(wasm._engine_result_ptr(), wasm._engine_result_len()),
       ) as Dump,
     )
     const fixture = JSON.parse(
-      await Deno.readTextFile(`src/brogue/fixtures/${seed}-${depth}.json`),
+      await readFile(`src/brogue/fixtures/${seed}-${depth}.json`, "utf8"),
     ) as { terrain: number[][] }
     if (JSON.stringify(actual) !== JSON.stringify(fixture.terrain)) {
       throw new Error(`terrain mismatch for ${seed}/${depth}`)

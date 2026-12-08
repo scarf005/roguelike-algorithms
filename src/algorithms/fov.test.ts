@@ -1,3 +1,4 @@
+import { test } from "vite-plus/test"
 import { assert, assertEquals } from "@std/assert"
 import { visibleMask } from "./fov.ts"
 import { cellularCaves, randomRooms } from "./generators.ts"
@@ -9,17 +10,17 @@ const see = (rows: string[], at: [number, number], radius: number) => {
   const { grid } = fromAscii(rows)
   const mask = visibleMask(grid, { origin: at[1] * grid.width + at[0], radius })
   return rows.map((row, y) =>
-    [...row].map((_, x) => mask[y * grid.width + x] ? "x" : ".").join("")
+    [...row].map((_, x) => (mask[y * grid.width + x] ? "x" : ".")).join(""),
   )
 }
 
-Deno.test("fov: origin is always visible, even boxed in", () => {
+test("fov: origin is always visible, even boxed in", () => {
   // the enclosing walls are seen too
   assertEquals(see(["###", "#.#", "###"], [1, 1], 5), ["xxx", "xxx", "xxx"])
   assertEquals(see(["..."], [1, 0], 0), [".x."])
 })
 
-Deno.test("fov: open room is fully visible, walls block what lies behind", () => {
+test("fov: open room is fully visible, walls block what lies behind", () => {
   assertEquals(see([".....", ".....", "....."], [2, 1], 9), [
     "xxxxx",
     "xxxxx",
@@ -34,7 +35,7 @@ Deno.test("fov: open room is fully visible, walls block what lies behind", () =>
   ])
 })
 
-Deno.test("fov: radius is respected (Euclidean)", () => {
+test("fov: radius is respected (Euclidean)", () => {
   const rows = Array.from({ length: 11 }, () => ".".repeat(11))
   const { grid } = fromAscii(rows)
   const mask = visibleMask(grid, { origin: 5 * 11 + 5, radius: 3 })
@@ -46,31 +47,33 @@ Deno.test("fov: radius is respected (Euclidean)", () => {
   }
 })
 
-Deno.test("fov: viewer on every edge and corner does not throw", () => {
+test("fov: viewer on every edge and corner does not throw", () => {
   const { grid } = fromAscii(Array.from({ length: 6 }, () => ".".repeat(8)))
   for (let y = 0; y < 6; y++) {
     for (let x = 0; x < 8; x++) {
       if (x % 7 && y % 5) continue
       const mask = visibleMask(grid, { origin: y * 8 + x, radius: 20 })
-      assertEquals(mask.reduce((a, b) => a + b, 0), 48)
+      assertEquals(
+        mask.reduce((a, b) => a + b, 0),
+        48,
+      )
     }
   }
 })
 
-Deno.test("fov: out-of-range origin sees nothing", () => {
+test("fov: out-of-range origin sees nothing", () => {
   const { grid } = fromAscii(["...", "..."])
   for (const origin of [-1, 6, 100]) {
     assertEquals(visibleMask(grid, { origin, radius: 5 }).some(Boolean), false)
   }
 })
 
-Deno.test("fov: symmetric on random caves and room maps", () => {
-  for (
-    const [gen, seed] of [[cellularCaves, "a"], [randomRooms, "b"], [
-      cellularCaves,
-      "c",
-    ]] as const
-  ) {
+test("fov: symmetric on random caves and room maps", () => {
+  for (const [gen, seed] of [
+    [cellularCaves, "a"],
+    [randomRooms, "b"],
+    [cellularCaves, "c"],
+  ] as const) {
     const { grid } = generate(gen, 48, 32, `fov-${seed}`)
     const rng = createRng(seed)
     const floors = freeCells(grid)

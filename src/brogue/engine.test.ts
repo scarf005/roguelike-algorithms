@@ -1,3 +1,5 @@
+import { readdir, readFile } from "node:fs/promises"
+import { test } from "vite-plus/test"
 import { assert, assertEquals } from "@std/assert"
 import { generateLevel, type RngVector, rngVectors } from "./engine.ts"
 import { createPlayback } from "./playback.ts"
@@ -15,16 +17,21 @@ type Fixture = {
   terrain: number[][]
 }
 const baselineHashes = async () => {
-  const text = await Deno.readTextFile(
+  const text = await readFile(
     new URL("../../docs/phase1-evidence/comparisons.csv", import.meta.url),
+    "utf8",
   )
   return new Map(
-    text.trim().split(/\r?\n/).slice(1).flatMap((row) => {
-      const columns = row.split(",")
-      return columns[2] === "baseline"
-        ? [[`${columns[0]}/${columns[1]}`, columns[8]]]
-        : []
-    }),
+    text
+      .trim()
+      .split(/\r?\n/)
+      .slice(1)
+      .flatMap((row) => {
+        const columns = row.split(",")
+        return columns[2] === "baseline"
+          ? [[`${columns[0]}/${columns[1]}`, columns[8]]]
+          : []
+      }),
   )
 }
 const terrainHash = async (terrain: number[][]) => {
@@ -37,20 +44,19 @@ const terrainHash = async (terrain: number[][]) => {
     "SHA-256",
     new TextEncoder().encode(dump),
   )
-  return Array.from(
-    new Uint8Array(bytes),
-    (byte) => byte.toString(16).padStart(2, "0"),
+  return Array.from(new Uint8Array(bytes), (byte) =>
+    byte.toString(16).padStart(2, "0"),
   ).join("")
 }
 
-Deno.test("Brogue: every native fixture matches pinned WASM and reversible replay", async () => {
+test("Brogue: every native fixture matches pinned WASM and reversible replay", async () => {
   const hashes = await baselineHashes()
   const matched = new Set<string>()
   const overlays = new Set<string>()
-  for await (const entry of Deno.readDir(fixtureDirectory)) {
-    if (!/^\d+-\d+\.json$/.test(entry.name)) continue
+  for (const name of await readdir(fixtureDirectory)) {
+    if (!/^\d+-\d+\.json$/.test(name)) continue
     const fixture = JSON.parse(
-      await Deno.readTextFile(new URL(entry.name, fixtureDirectory)),
+      await readFile(new URL(name, fixtureDirectory), "utf8"),
     ) as Fixture
     const key = `${fixture.seed}/${fixture.depth}`
     assertEquals(fixture.upstreamCommit, UPSTREAM_COMMIT)
@@ -117,9 +123,9 @@ Deno.test("Brogue: every native fixture matches pinned WASM and reversible repla
   )
 })
 
-Deno.test("Brogue: both WASM RNG streams match independently generated native vectors", async () => {
+test("Brogue: both WASM RNG streams match independently generated native vectors", async () => {
   const fixture = JSON.parse(
-    await Deno.readTextFile(new URL("rng-vectors.json", fixtureDirectory)),
+    await readFile(new URL("rng-vectors.json", fixtureDirectory), "utf8"),
   ) as {
     upstreamCommit: string
     count: number
@@ -135,7 +141,7 @@ Deno.test("Brogue: both WASM RNG streams match independently generated native ve
   }
 })
 
-Deno.test("Brogue: detailed events match real phase-only checkpoints and RNG", async () => {
+test("Brogue: detailed events match real phase-only checkpoints and RNG", async () => {
   const options = { seed: "12345", depth: 13 }
   const full = await generateLevel({ ...options, mode: "full" })
   const phase = await generateLevel({ ...options, mode: "phase" })
@@ -145,11 +151,10 @@ Deno.test("Brogue: detailed events match real phase-only checkpoints and RNG", a
   for (let index = 0; index < phase.events.length; index++) {
     const boundary = fullBoundaries[index]
     const reference = phase.events[index]
-    assertEquals([
-      boundary.phase,
-      boundary.sourceFunction,
-      boundary.generationAttempt,
-    ], [reference.phase, reference.sourceFunction, reference.generationAttempt])
+    assertEquals(
+      [boundary.phase, boundary.sourceFunction, boundary.generationAttempt],
+      [reference.phase, reference.sourceFunction, reference.generationAttempt],
+    )
     const actual = replayTrace(initial, {
       events: full.events,
       through: boundary.sequence + 1,
@@ -158,11 +163,15 @@ Deno.test("Brogue: detailed events match real phase-only checkpoints and RNG", a
       events: phase.events,
       through: reference.sequence + 1,
     })
-    assertEquals({ ...actual, sequence: 0, activeOverlay: undefined }, {
-      ...expected,
-      sequence: 0,
-      activeOverlay: undefined,
-    }, `phase ${boundary.phase}`)
+    assertEquals(
+      { ...actual, sequence: 0, activeOverlay: undefined },
+      {
+        ...expected,
+        sequence: 0,
+        activeOverlay: undefined,
+      },
+      `phase ${boundary.phase}`,
+    )
     assertEquals(
       boundary.rngState,
       reference.rngState,
@@ -171,9 +180,9 @@ Deno.test("Brogue: detailed events match real phase-only checkpoints and RNG", a
   }
   assertEquals(full.rngState, phase.rngState)
   assertEquals(
-    full.events.filter((event) => event.kind === "environment-step").map((
-      event,
-    ) => event.details?.iteration),
+    full.events
+      .filter((event) => event.kind === "environment-step")
+      .map((event) => event.details?.iteration),
     Array.from({ length: 50 }, (_, index) => index + 1),
   )
   assert(
@@ -181,13 +190,13 @@ Deno.test("Brogue: detailed events match real phase-only checkpoints and RNG", a
     "actual loop candidates are visible",
   )
   assert(
-    full.events.some((event) =>
-      event.overlay?.kind === "room" && event.outcome === "rejected"
+    full.events.some(
+      (event) => event.overlay?.kind === "room" && event.outcome === "rejected",
     ),
   )
   assert(
-    full.events.some((event) =>
-      event.overlay?.kind === "lake" && event.outcome === "rejected"
+    full.events.some(
+      (event) => event.overlay?.kind === "lake" && event.outcome === "rejected",
     ),
   )
 })

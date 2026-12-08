@@ -18,19 +18,21 @@ type Factory = (options: { wasmBinary: Uint8Array }) => Promise<BrogueModule>
 export const loadBrogueModule = async (
   assetBase?: string,
 ): Promise<BrogueModule> => {
-  const local = typeof Deno !== "undefined"
+  const local = typeof process !== "undefined" && !!process.versions.node
   const root = local
     ? new URL(/* @vite-ignore */ "../../public/brogue/", import.meta.url)
     : new URL(assetBase ?? "brogue/", globalThis.location.href)
-  const imported = await import(
+  const imported = (await import(
     /* @vite-ignore */ new URL("brogue.js", root).href
-  ) as {
+  )) as {
     default: Factory
   }
   const binaryUrl = new URL("brogue.wasm", root)
   let wasmBinary: Uint8Array
-  if (local) wasmBinary = await Deno.readFile(binaryUrl)
-  else {
+  if (local) {
+    const fs = "node:fs/promises"
+    wasmBinary = await (await import(/* @vite-ignore */ fs)).readFile(binaryUrl)
+  } else {
     const response = await fetch(binaryUrl)
     if (!response.ok) {
       throw new Error(`Brogue WASM download failed (${response.status}).`)

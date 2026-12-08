@@ -5,3 +5,4 @@ dist
 vendor/brogue-ce/bin/
 vendor/brogue-ce/vars/
 vendor/brogue-ce/**/*.o
+.vitest/

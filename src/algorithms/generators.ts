@@ -108,13 +108,15 @@ export function* bspDungeon(grid: Grid, rng: Rng): Generator<Step, Room[]> {
 }
 
 const overlaps = (a: Room, b: Room, gap: number) =>
-  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap &&
-  a.y < b.y + b.h + gap && b.y < a.y + a.h + gap
+  a.x < b.x + b.w + gap &&
+  b.x < a.x + a.w + gap &&
+  a.y < b.y + b.h + gap &&
+  b.y < a.y + a.h + gap
 
 /** Random non-overlapping rooms, chained together in placement order. */
 export function* randomRooms(grid: Grid, rng: Rng): Generator<Step, Room[]> {
   const rooms: Room[] = []
-  const target = Math.max(2, Math.floor(grid.width * grid.height / 120))
+  const target = Math.max(2, Math.floor((grid.width * grid.height) / 120))
   yield { phase: "Place rooms" }
   for (
     let attempt = 0;

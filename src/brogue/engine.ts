@@ -38,19 +38,17 @@ type SerializedOverlay = Omit<TraceOverlay, "kind" | "indices" | "values"> & {
   indices: number[]
   values?: number[]
 }
-type SerializedState =
-  & Omit<
-    CheckpointState,
-    "terrain" | "volume" | "flags" | "machine" | "roomGrid" | "activeOverlay"
-  >
-  & {
-    terrain: number[][]
-    volume: number[]
-    flags: number[]
-    machine: number[]
-    roomGrid?: number[]
-    activeOverlay?: SerializedOverlay
-  }
+type SerializedState = Omit<
+  CheckpointState,
+  "terrain" | "volume" | "flags" | "machine" | "roomGrid" | "activeOverlay"
+> & {
+  terrain: number[][]
+  volume: number[]
+  flags: number[]
+  machine: number[]
+  roomGrid?: number[]
+  activeOverlay?: SerializedOverlay
+}
 type SerializedEvent = Omit<TraceEvent, "overlay" | "previousOverlay"> & {
   overlay?: SerializedOverlay
   previousOverlay?: SerializedOverlay
@@ -85,15 +83,19 @@ const OVERLAY_KINDS: Record<string, OverlayKind> = {
 const witnessIndex = (witness: unknown): number | undefined => {
   if (Array.isArray(witness) && witness.length === 2) {
     const [x, y] = witness
-    return Number.isInteger(x) && Number.isInteger(y) && x >= 0 &&
-        x < BROGUE_WIDTH &&
-        y >= 0 && y < BROGUE_HEIGHT
+    return Number.isInteger(x) &&
+      Number.isInteger(y) &&
+      x >= 0 &&
+      x < BROGUE_WIDTH &&
+      y >= 0 &&
+      y < BROGUE_HEIGHT
       ? y * BROGUE_WIDTH + x
       : undefined
   }
-  return Number.isInteger(witness) && (witness as number) >= 0 &&
-      (witness as number) < BROGUE_CELL_COUNT
-    ? witness as number
+  return Number.isInteger(witness) &&
+    (witness as number) >= 0 &&
+    (witness as number) < BROGUE_CELL_COUNT
+    ? (witness as number)
     : undefined
 }
 const toOverlay = (
@@ -156,10 +158,13 @@ const parseResult = (
 ): EngineResult => {
   const raw = JSON.parse(resultText(module)) as WasmResult
   if (
-    raw.schemaVersion !== 1 || raw.upstreamCommit !== UPSTREAM_COMMIT ||
-    raw.variant !== "brogue" || raw.seed !== options.seed ||
+    raw.schemaVersion !== 1 ||
+    raw.upstreamCommit !== UPSTREAM_COMMIT ||
+    raw.variant !== "brogue" ||
+    raw.seed !== options.seed ||
     raw.depth !== options.depth ||
-    raw.width !== BROGUE_WIDTH || raw.height !== BROGUE_HEIGHT ||
+    raw.width !== BROGUE_WIDTH ||
+    raw.height !== BROGUE_HEIGHT ||
     raw.boundary !== "canonical-first-entry" ||
     raw.terrainOrder.join(",") !== TERRAIN_ORDER.join(",")
   ) {
@@ -179,8 +184,8 @@ const parseResult = (
     previousPhase = entry.phase
     return event
   })
-  const initial = raw.checkpoints.find((checkpoint) =>
-    checkpoint.state.sequence === -1
+  const initial = raw.checkpoints.find(
+    (checkpoint) => checkpoint.state.sequence === -1,
   )
   if (!initial) throw new Error("Brogue engine returned no initial checkpoint.")
   const initialState = toState(initial.state)
@@ -190,7 +195,8 @@ const parseResult = (
   for (let index = 0; index < events.length; index++) {
     applyTraceEvent(state, events[index])
     if (
-      index === 0 || events[index].kind === "phase" ||
+      index === 0 ||
+      events[index].kind === "phase" ||
       events[index].phase !== events[index - 1].phase
     ) {
       checkpoints.push({
@@ -236,7 +242,9 @@ export const rngVectors = async (
 ): Promise<RngVector> => {
   const seed = validateSeed(seedInput)
   if (
-    (stream !== 0 && stream !== 1) || !Number.isInteger(count) || count < 0 ||
+    (stream !== 0 && stream !== 1) ||
+    !Number.isInteger(count) ||
+    count < 0 ||
     count > 256
   ) {
     throw new Error(

@@ -1,17 +1,21 @@
-const emcc = Deno.env.get("EMCC")
+import { spawnSync } from "node:child_process"
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
+
+const emcc = process.env.EMCC
 if (!emcc) throw new Error("set EMCC to the Emscripten compiler path")
-const version = await new Deno.Command(emcc, { args: ["--version"] }).output()
-const versionText = new TextDecoder().decode(version.stdout)
-if (!version.success || !versionText.includes("4.0.10")) {
+const version = spawnSync(emcc, ["--version"], { encoding: "utf8" })
+const versionText = version.stdout ?? ""
+if (version.status !== 0 || !versionText.includes("4.0.10")) {
   throw new Error(`Expected Emscripten 4.0.10 at ${emcc}; got ${versionText}`)
 }
 
-await Deno.mkdir("public/brogue", { recursive: true })
+await mkdir("public/brogue", { recursive: true })
 const sourceRoot = "vendor/brogue-ce/src"
 const sources = [
-  ...[...Deno.readDirSync(`${sourceRoot}/brogue`)]
-    .filter((entry) => entry.name.endsWith(".c"))
-    .map((entry) => `${sourceRoot}/brogue/${entry.name}`).sort(),
+  ...(await readdir(`${sourceRoot}/brogue`))
+    .filter((name) => name.endsWith(".c"))
+    .map((name) => `${sourceRoot}/brogue/${name}`)
+    .sort(),
   `${sourceRoot}/variants/GlobalsBrogue.c`,
   `${sourceRoot}/variants/GlobalsBulletBrogue.c`,
   `${sourceRoot}/variants/GlobalsRapidBrogue.c`,
@@ -20,8 +24,9 @@ const sources = [
   `${sourceRoot}/platform/null-platform.c`,
   `${sourceRoot}/platform/engine_wrapper.c`,
 ]
-const command = new Deno.Command(emcc, {
-  args: [
+const result = spawnSync(
+  emcc,
+  [
     "-DDATADIR=.",
     '-DBROGUE_EXTRA_VERSION=""',
     `-I${sourceRoot}/brogue`,
@@ -43,22 +48,13 @@ const command = new Deno.Command(emcc, {
     "-o",
     "public/brogue/brogue.js",
   ],
-  stdout: "inherit",
-  stderr: "inherit",
-  env: { PATH: Deno.env.get("PATH") ?? "" },
-})
-const result = await command.output()
-if (!result.success) {
-  throw new Error(`Emscripten failed with status ${result.code}`)
+  { stdio: "inherit", env: { PATH: process.env.PATH ?? "" } },
+)
+if (result.status !== 0) {
+  throw new Error(`Emscripten failed with status ${result.status}`)
 }
 const provenance =
   "Generated from modified Brogue CE src/brogue/Architect.c, src/brogue/RogueMain.c, src/brogue/Math.c and src/platform/engine_wrapper.c; upstream commit 1ba4240b7a928ddf0ffb772717bf1d433cd63804; Copyright 2012 Brian Walker; AGPL-3.0-or-later; Emscripten 4.0.10."
-const generated = await Deno.readTextFile("public/brogue/brogue.js")
-await Deno.writeTextFile(
-  "public/brogue/brogue.js",
-  `/* ${provenance} */\n${generated}`,
-)
-await Deno.writeTextFile(
-  "public/brogue/PROVENANCE.md",
-  `${provenance}\n`,
-)
+const generated = await readFile("public/brogue/brogue.js", "utf8")
+await writeFile("public/brogue/brogue.js", `/* ${provenance} */\n${generated}`)
+await writeFile("public/brogue/PROVENANCE.md", `${provenance}\n`)

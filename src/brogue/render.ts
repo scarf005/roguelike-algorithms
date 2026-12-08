@@ -56,7 +56,8 @@ export const createBrogueRenderer = (canvas: HTMLCanvasElement) => {
   }
   const at = (state: CheckpointState, index: number) => {
     if (
-      (state.phase === "rooms" || state.phase === "loops") && state.roomGrid
+      (state.phase === "rooms" || state.phase === "loops") &&
+      state.roomGrid
     ) {
       const value = state.roomGrid[index]
       if (value > 0) {
@@ -114,8 +115,10 @@ export const createBrogueRenderer = (canvas: HTMLCanvasElement) => {
     },
     draw: (
       state: CheckpointState,
-      { event, overlays = true }: { event?: TraceEvent; overlays?: boolean } =
-        {},
+      {
+        event,
+        overlays = true,
+      }: { event?: TraceEvent; overlays?: boolean } = {},
     ) => {
       for (let i = 0; i < WIDTH * HEIGHT; i++) drawCell(state, i)
       const overlay = state.activeOverlay ?? event?.overlay
@@ -124,22 +127,25 @@ export const createBrogueRenderer = (canvas: HTMLCanvasElement) => {
           event?.outcome === "rejected" || event?.outcome === "rolled-back"
             ? REJECTION_COLOR
             : OVERLAY_COLORS[overlay.kind]
-        const chokeMaximum = overlay.kind === "choke" && overlay.values
-          ? Math.max(
-            1,
-            ...Array.from(overlay.values).filter((value) => value < 30000),
-          )
-          : 1
+        const chokeMaximum =
+          overlay.kind === "choke" && overlay.values
+            ? Math.max(
+                1,
+                ...Array.from(overlay.values).filter((value) => value < 30000),
+              )
+            : 1
         for (let i = 0; i < overlay.indices.length; i++) {
           const index = overlay.indices[i]
           const value = overlay.values?.[i]
           if (
             index >= WIDTH * HEIGHT ||
             (overlay.kind === "choke" && value === 30000)
-          ) continue
+          )
+            continue
           const [x, y] = position(index)
           if (
-            overlay.sourceKind === "roomCandidate" && value !== undefined &&
+            overlay.sourceKind === "roomCandidate" &&
+            value !== undefined &&
             value > 0
           ) {
             const tile = value === 2 ? roomDoor : roomFloor
@@ -148,14 +154,18 @@ export const createBrogueRenderer = (canvas: HTMLCanvasElement) => {
               ctx.drawImage(glyph(tile), x, y)
             }
           }
-          ctx.fillStyle = overlay.kind === "room" && value === 2
-            ? OVERLAY_COLORS.doors
-            : overlay.sourceKind === "lakeFloodMap"
-            ? value === 0 ? REJECTION_COLOR : OVERLAY_COLORS.lake
-            : color
-          ctx.globalAlpha = overlay.kind === "choke" && value !== undefined
-            ? 0.2 + 0.55 * Math.max(0, value) / chokeMaximum
-            : 0.45
+          ctx.fillStyle =
+            overlay.kind === "room" && value === 2
+              ? OVERLAY_COLORS.doors
+              : overlay.sourceKind === "lakeFloodMap"
+                ? value === 0
+                  ? REJECTION_COLOR
+                  : OVERLAY_COLORS.lake
+                : color
+          ctx.globalAlpha =
+            overlay.kind === "choke" && value !== undefined
+              ? 0.2 + (0.55 * Math.max(0, value)) / chokeMaximum
+              : 0.45
           ctx.fillRect(x, y, CELL_WIDTH, CELL_HEIGHT)
         }
         ctx.globalAlpha = 1

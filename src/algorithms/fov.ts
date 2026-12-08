@@ -6,12 +6,12 @@ export type FovOptions = { origin: number; radius: number }
 const quadrant =
   (q: number, ox: number, oy: number) => (depth: number, col: number) =>
     q === 0
-      ? [ox + col, oy - depth] as const
+      ? ([ox + col, oy - depth] as const)
       : q === 1
-      ? [ox + col, oy + depth] as const
-      : q === 2
-      ? [ox + depth, oy + col] as const
-      : [ox - depth, oy + col] as const
+        ? ([ox + col, oy + depth] as const)
+        : q === 2
+          ? ([ox + depth, oy + col] as const)
+          : ([ox - depth, oy + col] as const)
 
 /**
  * Albert Ford's symmetric shadowcasting. Slopes are exact fractions (num/den,
@@ -50,8 +50,8 @@ export function* shadowcast(
       const visible = inBounds(grid, x, y)
       const i = visible ? index(grid, x, y) : -1
       const wall = !visible || grid.cells[i] === Tile.Wall
-      const symmetric = col * startDen >= depth * startNum &&
-        col * endDen <= depth * endNum
+      const symmetric =
+        col * startDen >= depth * startNum && col * endDen <= depth * endNum
       if (visible && (wall || symmetric) && col * col + depth * depth <= r2) {
         revealed.push(i)
       }

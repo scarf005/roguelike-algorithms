@@ -8,16 +8,14 @@ The **Classic algorithms** view retains BSP, cellular automata, drunkard's walk,
 
 ## Run
 
-Requires Deno 2.9. The checked-in WASM assets are sufficient for normal development and deployment; Emscripten is only needed to rebuild the engine.
+Requires Node 24 or later and pnpm (`pnpm install` first). The checked-in WASM assets are sufficient for normal development and deployment; Emscripten is only needed to rebuild the engine.
 
 ```sh
-deno task dev
-deno task typecheck
-deno task lint
-deno task test
-deno fmt --check
-deno task build
-deno task preview
+pnpm dev
+pnpm check
+pnpm test
+pnpm build
+pnpm preview
 ```
 
 Space plays/pauses, Left/Right steps, and Shift + Left/Right changes phase, outside form controls. On narrow screens, pan the map horizontally; glyphs remain readable without horizontal page scrolling.
@@ -35,16 +33,15 @@ Tests compare every committed native terrain fixture to WASM, retain the indepen
 Activate [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) **4.0.10**, then provide the compiler path:
 
 ```sh
-env EMCC=/path/to/emsdk/upstream/emscripten/emcc deno task brogue:wasm
+env EMCC=/path/to/emsdk/upstream/emscripten/emcc pnpm brogue:wasm
 ```
 
 Native fixture generation requires `make` and a C compiler, but no graphical libraries:
 
 ```sh
-deno task brogue:native .brogue-build/brogue-dump
-deno task brogue:verify-native --binary .brogue-build/brogue-dump
-deno task brogue:fixtures .brogue-build/brogue-dump
-deno fmt src/brogue/fixtures
+pnpm brogue:native .brogue-build/brogue-dump
+pnpm brogue:verify-native --binary .brogue-build/brogue-dump
+pnpm brogue:fixtures .brogue-build/brogue-dump
 ```
 
 The native dump links an observer-disabled wrapper and calls the real engine sequentially. Fixtures include depths 1, 13 and 26, legacy 32-bit seeds, the 32/64-bit transition and a large 64-bit seed; the uint64 maximum is tested via the direct wrapper because upstream's one-seed catalog range overflows. RNG fixtures come from the same native binary's `--rng` entry point, using `rand_range(0, 2147483646)` to keep the interval valid on WASM32. Regeneration never updates the retained Phase 1 baseline hashes.

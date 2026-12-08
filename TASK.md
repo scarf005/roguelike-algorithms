@@ -10,10 +10,10 @@ The current site is a generic collection of roguelike algorithms (BSP, cellular 
 
 ## Current state of this repo
 
-- Deno 2.9 + Vite 8 + SolidJS, deployed to GitHub Pages by `.github/workflows/pages.yml` on push to `main`. Live: https://scarf005.github.io/roguelike-algorithms/
+- Node + pnpm + Vite+ (Vite 8) + SolidJS, deployed to GitHub Pages by `.github/workflows/pages.yml` on push to `main`. Live: https://scarf005.github.io/roguelike-algorithms/
 - `src/algorithms/`: pure TS, no DOM. Generators yield lightweight step events; the runner applies them to typed arrays in place (`board.ts`). Seeded RNG in `rng.ts`.
 - `src/sim.ts` + `src/render.ts`: one canvas at cell resolution, one `putImageData` per frame, requestAnimationFrame with a steps-per-frame speed control. Solid only drives controls.
-- Tasks: `deno task dev|build|typecheck|lint|test|preview`, `deno fmt --check`. 50 tests pass.
+- Scripts: `pnpm dev|build|check|test|preview`. 50 tests pass.
 - License: AGPL-3.0.
 
 Default: the Brogue visualizer replaces the generic algorithms as the site's content. Reuse the runner/render architecture where it fits; delete generic algorithms that no longer serve the Brogue site (say which in the Phase 1 report).
@@ -84,7 +84,7 @@ Brogue is the visual reference; do not invent a generic web look.
 
 ## Repo conventions
 
-- Deno tasks only; `deno fmt` (no semicolons), `deno lint`, `deno task typecheck`, `deno task test` must pass; CI deploys on push to `main`.
+- pnpm scripts only; `pnpm check` (format without semicolons, lint, type check) and `pnpm test` must pass; CI deploys on push to `main`.
 - Functional style, single-line arrow functions where natural, options objects for 3+ arguments.
 - Atomic conventional commits with specific subjects (`feat:`, `fix:`, `test:`, `build:` for build/deps/WASM toolchain, `docs:`).
 - README: what the site is, unofficial notice, credits, dev commands, how fixtures were generated.

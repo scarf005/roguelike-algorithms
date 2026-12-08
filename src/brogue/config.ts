@@ -56,7 +56,8 @@ export const parseBrogueConfig = (hash: string): BrogueConfig => {
 }
 
 export const formatBrogueConfig = ({ seed, depth }: BrogueConfig) =>
-  "#" + new URLSearchParams({
+  "#" +
+  new URLSearchParams({
     view: "brogue",
     seed: validateSeed(seed),
     depth: String(validateDepth(depth)),
